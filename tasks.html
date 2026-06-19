@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PixelForge — Task Management</title>
+<link rel="stylesheet" href="styles.css"/>
+<style>
+  /* ── Task Board ── */
+  .board-filters {
+    display:flex;align-items:center;gap:10px;margin-bottom:24px;flex-wrap:wrap;
+  }
+  .filter-btn {
+    height:34px;padding:0 16px;border-radius:var(--radius-pill);
+    font-size:.8rem;font-weight:600;cursor:pointer;border:1px solid var(--glass-b);
+    background:transparent;color:var(--t-2);transition:all .2s;white-space:nowrap;
+  }
+  .filter-btn:hover,.filter-btn.active {
+    background:rgba(232,176,89,.12);border-color:rgba(232,176,89,.3);color:var(--gold-1);
+  }
+  .board-search {
+    margin-left:auto;position:relative;
+  }
+  .board-search input {
+    width:220px;height:36px;padding-left:36px;
+    background:var(--bg-input);border:1px solid var(--glass-b);
+    border-radius:var(--radius-md);font-size:.85rem;color:var(--t-1);outline:none;
+    transition:all .2s;
+  }
+  .board-search input:focus { border-color:rgba(232,176,89,.4);width:260px; }
+  .board-search-icon {
+    position:absolute;left:10px;top:50%;transform:translateY(-50%);
+    color:var(--t-3);pointer-events:none;
+  }
+
+  /* Kanban columns */
+  .kanban { display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start; }
+  .column-header {
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .col-title {
+    display:flex;align-items:center;gap:8px;
+    font-family:'Outfit',sans-serif;font-weight:700;font-size:.95rem;
+  }
+  .col-dot  { width:8px;height:8px;border-radius:50%; }
+  .col-count {
+    font-size:.72rem;font-weight:700;
+    padding:2px 8px;border-radius:var(--radius-pill);
+    background:var(--bg-card-h);color:var(--t-2);
+  }
+  .col-add-btn {
+    width:28px;height:28px;border-radius:var(--radius-sm);
+    background:transparent;border:1px solid var(--glass-b);
+    color:var(--t-3);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s;
+  }
+  .col-add-btn:hover { background:var(--bg-card-h);border-color:var(--glass-b-h);color:var(--t-1); }
+
+  .task-col {
+    background:rgba(255,255,255,.02);
+    border:1px solid var(--glass-b);
+    border-radius:var(--radius-lg);
+    padding:16px;min-height:400px;
+  }
+  .task-card {
+    background:var(--bg-elevated);
+    border:1px solid var(--glass-b);
+    border-radius:var(--radius-md);
+    padding:16px;margin-bottom:10px;
+    cursor:pointer;transition:all .2s var(--ease);
+    position:relative;
+  }
+  .task-card:hover {
+    border-color:rgba(232,176,89,.30);transform:translateY(-2px);
+    box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .task-card-header  { display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px; }
+  .task-card-title   { font-family:'Outfit',sans-serif;font-weight:600;font-size:.9rem;line-height:1.35; }
+  .task-card-desc    { font-size:.78rem;color:var(--t-2);margin-bottom:12px;line-height:1.5; }
+  .task-card-meta    { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+  .task-card-due     { font-size:.72rem;color:var(--t-3);display:flex;align-items:center;gap:4px; }
+  .task-card-avatars { display:flex;margin-left:auto; }
+  .task-avatar {
+    width:22px;height:22px;border-radius:50%;
+    background:var(--gold-grad);
+    border:2px solid var(--bg-elevated);
+    font-size:8px;font-weight:700;color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    margin-left:-6px;font-family:'Outfit',sans-serif;
+  }
+  .task-avatar:first-child { margin-left:0; }
+  .priority-bar {
+    position:absolute;top:0;left:0;bottom:0;width:3px;
+    border-radius:3px 0 0 3px;
+  }
+
+  /* ── Slide Panel ── */
+  .panel-overlay {
+    position:fixed;inset:0;background:rgba(0,0,0,.6);
+    z-index:200;backdrop-filter:blur(4px);
+    opacity:0;pointer-events:none;transition:opacity .3s;
+  }
+  .panel-overlay.open { opacity:1;pointer-events:auto; }
+
+  .slide-panel {
+    position:fixed;right:0;top:0;bottom:0;width:520px;
+    background:var(--bg-elevated);
+    border-left:1px solid var(--glass-b);
+    z-index:201;overflow-y:auto;
+    transform:translateX(100%);
+    transition:transform .4s var(--ease);
+    display:flex;flex-direction:column;
+  }
+  .slide-panel.open { transform:translateX(0); }
+
+  .panel-topbar {
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 24px;border-bottom:1px solid var(--glass-b);
+    position:sticky;top:0;background:var(--bg-elevated);z-index:1;
+    backdrop-filter:blur(20px);
+  }
+  .panel-close {
+    width:34px;height:34px;border-radius:var(--radius-md);
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    color:var(--t-2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s;
+  }
+  .panel-close:hover { background:var(--red-bg);border-color:rgba(239,68,68,.3);color:var(--red); }
+
+  .panel-body { padding:24px;flex:1; }
+  .panel-section { margin-bottom:24px; }
+  .panel-section-title {
+    font-size:.72rem;font-weight:700;letter-spacing:.10em;
+    text-transform:uppercase;color:var(--t-3);margin-bottom:12px;
+  }
+
+  /* Art review */
+  .art-drop {
+    border:2px dashed var(--glass-b);border-radius:var(--radius-lg);
+    padding:32px;text-align:center;cursor:pointer;
+    transition:all .2s;
+  }
+  .art-drop:hover { border-color:rgba(232,176,89,.40);background:rgba(232,176,89,.04); }
+  .art-drop-icon  { font-size:2rem;margin-bottom:10px; }
+  .art-drop-text  { font-size:.85rem;color:var(--t-2); }
+  .art-drop-sub   { font-size:.75rem;color:var(--t-3);margin-top:4px; }
+
+  .art-thumbnails { display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px; }
+  .art-thumb {
+    aspect-ratio:1;border-radius:var(--radius-md);
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    display:flex;align-items:center;justify-content:center;
+    font-size:.7rem;color:var(--t-3);position:relative;overflow:hidden;cursor:pointer;
+    transition:border-color .2s;
+  }
+  .art-thumb:hover { border-color:rgba(232,176,89,.35); }
+  .art-thumb-label {
+    position:absolute;bottom:0;left:0;right:0;
+    background:rgba(0,0,0,.7);padding:4px 6px;font-size:.65rem;
+  }
+
+  /* Rating stars */
+  .star-row { display:flex;gap:6px; }
+  .star {
+    width:30px;height:30px;border-radius:var(--radius-sm);
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px;cursor:pointer;transition:all .15s;
+  }
+  .star.on { background:rgba(232,176,89,.15);border-color:rgba(232,176,89,.35); }
+
+  /* Progress slider */
+  .progress-row { display:flex;align-items:center;gap:14px; }
+  input[type=range] {
+    flex:1;appearance:none;height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--gold-1) var(--val,50%),var(--glass-b) var(--val,50%));
+    outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--gold-1);cursor:pointer;border:2px solid var(--bg-page);
+    box-shadow:0 0 0 3px rgba(232,176,89,.25);
+    transition:box-shadow .15s;
+  }
+  input[type=range]:hover::-webkit-slider-thumb { box-shadow:0 0 0 5px rgba(232,176,89,.30); }
+  .progress-val {
+    font-family:'Outfit',sans-serif;font-weight:700;font-size:1.1rem;
+    min-width:44px;text-align:right;color:var(--gold-1);
+  }
+
+  /* Checklist */
+  .checklist-item {
+    display:flex;align-items:center;gap:10px;
+    padding:10px 0;border-bottom:1px solid var(--glass-b);font-size:.875rem;
+  }
+  .checklist-item:last-child { border-bottom:none; }
+  .cl-box {
+    width:18px;height:18px;border-radius:5px;
+    border:1px solid var(--glass-b-h);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;
+  }
+  .cl-box.done { background:var(--gold-grad);border-color:transparent; }
+  .cl-label.done { text-decoration:line-through;color:var(--t-3); }
+
+  /* Comments */
+  .comment { display:flex;gap:12px;margin-bottom:16px; }
+  .comment-body {
+    flex:1;background:var(--bg-card);border:1px solid var(--glass-b);
+    border-radius:var(--radius-md);padding:12px 14px;
+  }
+  .comment-author { font-size:.78rem;font-weight:600;margin-bottom:4px; }
+  .comment-text   { font-size:.82rem;color:var(--t-2);line-height:1.55; }
+  .comment-time   { font-size:.7rem;color:var(--t-3);margin-top:5px; }
+  .comment-input-row {
+    display:flex;gap:10px;align-items:flex-end;
+    background:var(--bg-input);border:1px solid var(--glass-b);
+    border-radius:var(--radius-md);padding:10px 14px;
+    transition:border-color .2s;
+  }
+  .comment-input-row:focus-within { border-color:rgba(232,176,89,.40); }
+  .comment-input-row textarea {
+    flex:1;background:none;border:none;outline:none;resize:none;
+    font-family:'Inter',sans-serif;font-size:.85rem;color:var(--t-1);
+    min-height:38px;line-height:1.5;
+  }
+  .comment-input-row textarea::placeholder { color:var(--t-3); }
+
+  @media(max-width:900px){
+    .kanban { grid-template-columns:1fr; }
+    .slide-panel { width:100%;max-width:100%; }
+  }
+  @media(max-width:600px){
+    .board-filters { gap:6px; }
+    .board-search input { width:100%; }
+    .board-search { width:100%;margin-left:0; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb-a"></div>
+<div class="orb orb-b"></div>
+
+<!-- Panel overlay -->
+<div class="panel-overlay" id="panelOverlay"></div>
+
+<!-- Slide Panel -->
+<div class="slide-panel" id="slidePanel">
+  <div class="panel-topbar">
+    <div>
+      <div style="font-family:'Outfit',sans-serif;font-weight:700;font-size:1.05rem" id="panelTitle">Task Details</div>
+      <div style="font-size:.78rem;color:var(--t-3);margin-top:2px" id="panelProject">Project Nexus</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="badge badge-gold" id="panelStatus">In Progress</span>
+      <button class="panel-close" id="panelClose">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel-body">
+    <!-- Description -->
+    <div class="panel-section">
+      <div class="panel-section-title">Description</div>
+      <p id="panelDesc" style="font-size:.875rem;color:var(--t-2);line-height:1.7"></p>
+    </div>
+
+    <!-- Details grid -->
+    <div class="panel-section">
+      <div class="panel-section-title">Details</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div style="background:var(--bg-card);border:1px solid var(--glass-b);border-radius:var(--radius-md);padding:12px">
+          <div style="font-size:.7rem;color:var(--t-3);margin-bottom:4px">ASSIGNEE</div>
+          <div style="display:flex;align-items:center;gap:7px;font-size:.85rem;font-weight:600">
+            <div class="avatar avatar-sm avatar-gold" id="panelAssigneeAvatar">AC</div>
+            <span id="panelAssignee">Alex Chen</span>
+          </div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--glass-b);border-radius:var(--radius-md);padding:12px">
+          <div style="font-size:.7rem;color:var(--t-3);margin-bottom:4px">DUE DATE</div>
+          <div style="font-size:.85rem;font-weight:600" id="panelDue">Dec 22, 2024</div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--glass-b);border-radius:var(--radius-md);padding:12px">
+          <div style="font-size:.7rem;color:var(--t-3);margin-bottom:4px">PRIORITY</div>
+          <span class="badge" id="panelPriority">High</span>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--glass-b);border-radius:var(--radius-md);padding:12px">
+          <div style="font-size:.7rem;color:var(--t-3);margin-bottom:4px">POINTS</div>
+          <div style="font-size:.85rem;font-weight:600" id="panelPoints">8 SP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress slider -->
+    <div class="panel-section">
+      <div class="panel-section-title">Progress</div>
+      <div class="progress-row">
+        <input type="range" id="progressSlider" min="0" max="100" value="60"
+               style="--val:60%"/>
+        <div class="progress-val" id="progressVal">60%</div>
+      </div>
+    </div>
+
+    <!-- Art Review -->
+    <div class="panel-section" id="artReviewSection">
+      <div class="panel-section-title">Art Review</div>
+      <div class="art-drop" id="artDrop">
+        <div class="art-drop-icon">🖼️</div>
+        <div class="art-drop-text">Drop artwork files or click to upload</div>
+        <div class="art-drop-sub">PNG, JPG, PSD, AI — max 50MB each</div>
+      </div>
+      <div class="art-thumbnails" id="artThumbGrid">
+        <div class="art-thumb">
+          <span>Concept_v1.png</span>
+          <div class="art-thumb-label" style="color:var(--t-2)">v1</div>
+        </div>
+        <div class="art-thumb">
+          <span>Concept_v2.png</span>
+          <div class="art-thumb-label" style="color:var(--t-2)">v2</div>
+        </div>
+        <div class="art-thumb" style="border:1px dashed var(--glass-b);background:transparent">
+          <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="var(--t-3)" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+      </div>
+
+      <!-- Rating -->
+      <div style="margin-top:16px">
+        <div class="panel-section-title">Art Quality Rating</div>
+        <div class="star-row" id="starRow">
+          <div class="star" data-star="1">⭐</div>
+          <div class="star" data-star="2">⭐</div>
+          <div class="star" data-star="3">⭐</div>
+          <div class="star" data-star="4">⭐</div>
+          <div class="star" data-star="5">⭐</div>
+        </div>
+      </div>
+
+      <!-- Revision notes -->
+      <div style="margin-top:16px">
+        <div class="panel-section-title">Revision Notes</div>
+        <textarea class="form-textarea" placeholder="Add feedback for the artist — e.g. lighting feels too warm, increase contrast on foreground elements..."></textarea>
+      </div>
+
+      <!-- Art review actions -->
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn btn-primary" onclick="showToast('Art approved! ✅','success')">Approve</button>
+        <button class="btn btn-ghost" onclick="showToast('Revision requested sent','info')">Request Revision</button>
+        <button class="btn btn-danger btn-sm" style="margin-left:auto" onclick="showToast('Art rejected','error')">Reject</button>
+      </div>
+    </div>
+
+    <!-- Checklist -->
+    <div class="panel-section">
+      <div class="panel-section-title">Checklist</div>
+      <div id="checklistItems"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="showToast('Feature coming soon','info')">
+        <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add item
+      </button>
+    </div>
+
+    <!-- Comments -->
+    <div class="panel-section">
+      <div class="panel-section-title">Comments</div>
+      <div id="commentList"></div>
+      <div class="comment">
+        <div class="avatar avatar-sm avatar-gold">AC</div>
+        <div class="comment-input-row" style="flex:1">
+          <textarea id="commentInput" placeholder="Add a comment…" rows="1"></textarea>
+          <button class="btn btn-primary btn-sm" id="commentSend">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer actions -->
+    <div style="display:flex;gap:10px;padding-top:16px;border-top:1px solid var(--glass-b)">
+      <button class="btn btn-ghost" onclick="closePanel()">Close</button>
+      <button class="btn btn-primary" style="margin-left:auto" onclick="showToast('Changes saved!','success')">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Sidebar (shared) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">PF</div>
+      <div><div class="logo-text">PixelForge</div><div class="logo-sub">Employee Portal</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item" data-page="dashboard">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </a>
+      <a href="tasks.html" class="nav-item" data-page="tasks">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Task Management <span class="nav-badge">12</span>
+      </a>
+      <div class="nav-section-label" style="margin-top:16px">Personal</div>
+      <a href="profile.html" class="nav-item" data-page="profile">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        My Profile
+      </a>
+      <a href="announcements.html" class="nav-item" data-page="announcements">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        Announcements <span class="nav-badge">3</span>
+      </a>
+      <a href="leave.html" class="nav-item" data-page="leave">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Leave Request
+      </a>
+      <div class="nav-section-label" style="margin-top:16px">Admin</div>
+      <a href="admin.html" class="nav-item" data-page="admin">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41"/></svg>
+        Admin Panel
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="window.location='profile.html'">
+        <div class="avatar avatar-sm avatar-gold">AC</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">Alex Chen</div>
+          <div class="sidebar-user-role">Lead Artist</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title">Task Management</div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" id="newTaskBtn">
+          <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Task
+        </button>
+        <div class="icon-btn">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="notif-dot"></span>
+        </div>
+        <div class="avatar avatar-sm avatar-gold" style="cursor:pointer" onclick="window.location='profile.html'">AC</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Filters -->
+      <div class="board-filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="todo">To Do</button>
+        <button class="filter-btn" data-filter="inprogress">In Progress</button>
+        <button class="filter-btn" data-filter="review">In Review</button>
+        <button class="filter-btn" data-filter="high">🔴 High</button>
+        <button class="filter-btn" data-filter="art">🎨 Art</button>
+        <div class="board-search">
+          <span class="board-search-icon">
+            <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input type="text" id="taskSearch" placeholder="Search tasks…"/>
+        </div>
+      </div>
+
+      <!-- Kanban -->
+      <div class="kanban">
+        <div class="task-col">
+          <div class="column-header">
+            <div class="col-title"><span class="col-dot" style="background:#3b82f6"></span>To Do</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="col-count" id="countTodo">0</span>
+              <button class="col-add-btn" onclick="showToast('New task modal coming soon','info')">
+                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="colTodo"></div>
+        </div>
+
+        <div class="task-col">
+          <div class="column-header">
+            <div class="col-title"><span class="col-dot" style="background:#E8B059"></span>In Progress</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="col-count" id="countProgress">0</span>
+              <button class="col-add-btn" onclick="showToast('New task modal coming soon','info')">
+                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="colProgress"></div>
+        </div>
+
+        <div class="task-col">
+          <div class="column-header">
+            <div class="col-title"><span class="col-dot" style="background:#22c55e"></span>Review / Done</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="col-count" id="countReview">0</span>
+              <button class="col-add-btn" onclick="showToast('New task modal coming soon','info')">
+                <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="colReview"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="tasks.js"></script>
+</body>
+</html>

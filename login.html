@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Rural Games</title>
+<link rel="stylesheet" href="styles.css"/>
+<style>
+  body { overflow: hidden; }
+  #bg-canvas { position:fixed;inset:0;z-index:0; }
+
+  .login-page {
+    position:relative;z-index:1;
+    min-height:100vh;display:grid;
+    grid-template-columns:1fr 1fr;
+  }
+
+  /* ── Left Panel ── */
+  .lp-left {
+    display:flex;flex-direction:column;justify-content:center;
+    padding:60px 70px;position:relative;
+  }
+  .studio-pill {
+    display:inline-flex;align-items:center;gap:9px;
+    background:rgba(232,176,89,.08);
+    border:1px solid rgba(232,176,89,.28);
+    border-radius:var(--radius-pill);
+    padding:8px 18px;margin-bottom:44px;
+    font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--gold-1);
+  }
+  .pill-dot {
+    width:6px;height:6px;border-radius:50%;background:var(--gold-1);
+    animation:pulseDot 2.2s ease-in-out infinite;
+  }
+  @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.65)}}
+
+  .lp-left h1 { font-size:clamp(2.5rem,3.6vw,3.5rem);margin-bottom:22px; }
+  .lp-left p  { font-size:1rem;line-height:1.75;color:var(--t-2);max-width:390px;margin-bottom:52px; }
+
+  .lp-stats  { display:flex;gap:44px; }
+  .lp-stat-n { font-family:'Outfit',sans-serif;font-size:2rem;font-weight:800; }
+  .lp-stat-l { font-size:.75rem;color:var(--t-3);text-transform:uppercase;letter-spacing:.08em;margin-top:2px; }
+
+  .lp-divider {
+    position:absolute;right:0;top:8%;height:84%;width:1px;
+    background:linear-gradient(to bottom,transparent,rgba(232,176,89,.15) 30%,rgba(232,176,89,.15) 70%,transparent);
+  }
+
+  /* ── Right Panel ── */
+  .lp-right {
+    display:flex;align-items:center;justify-content:center;
+    padding:40px 30px;
+  }
+  .login-card {
+    width:100%;max-width:428px;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-b);
+    border-radius:var(--radius-xl);
+    padding:48px 44px;
+    box-shadow:0 0 0 .5px rgba(255,255,255,.03) inset,
+               0 40px 80px rgba(0,0,0,.5),
+               var(--shadow-glow);
+    animation:cardIn .8s var(--ease) both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+
+  .card-mark {
+    width:50px;height:50px;background:var(--gold-grad);
+    border-radius:14px;display:flex;align-items:center;justify-content:center;
+    font-family:'Outfit',sans-serif;font-size:21px;font-weight:800;color:#fff;
+    margin-bottom:26px;box-shadow:0 8px 28px rgba(232,176,89,.35);
+    letter-spacing:-.04em;
+  }
+  .card-title { font-size:1.65rem;margin-bottom:5px; }
+  .card-sub   { font-size:.875rem;color:var(--t-2);margin-bottom:34px; }
+
+  /* Error box */
+  .err-box {
+    display:none;align-items:center;gap:10px;
+    background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.28);
+    border-radius:var(--radius-md);padding:12px 15px;
+    font-size:.82rem;color:var(--red);margin-bottom:20px;
+  }
+  .err-box.show { display:flex; }
+
+  /* Password toggle */
+  .pw-toggle {
+    position:absolute;right:13px;top:50%;transform:translateY(-50%);
+    background:none;border:none;cursor:pointer;color:var(--t-3);
+    padding:4px;display:flex;transition:color var(--t-fast);
+  }
+  .pw-toggle:hover { color:var(--gold-1); }
+
+  /* Remember row */
+  .form-row { display:flex;align-items:center;justify-content:space-between;margin-bottom:26px; }
+  .check-wrap { display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none; }
+  .check-wrap input { display:none; }
+  .custom-box {
+    width:17px;height:17px;border:1px solid var(--glass-b);border-radius:5px;
+    display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;
+  }
+  .check-wrap input:checked ~ .custom-box {
+    background:var(--gold-grad);border-color:transparent;
+  }
+  .check-icon { display:none;pointer-events:none; }
+  .check-wrap input:checked ~ .custom-box .check-icon { display:block; }
+  .check-label { font-size:.82rem;color:var(--t-2); }
+  .forgot { font-size:.82rem;color:var(--gold-1);text-decoration:none;transition:color .15s; }
+  .forgot:hover { color:var(--gold-3); }
+
+  /* Submit btn */
+  .btn-submit {
+    width:100%;height:50px;background:var(--gold-grad);
+    border:none;border-radius:var(--radius-md);
+    font-family:'Outfit',sans-serif;font-size:.95rem;font-weight:700;
+    color:#fff;cursor:pointer;position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    box-shadow:0 4px 22px rgba(232,176,89,.30);
+    transition:transform var(--t-med) var(--ease),box-shadow var(--t-med) var(--ease);
+    letter-spacing:.02em;
+  }
+  .btn-submit::after {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(135deg,rgba(255,255,255,.16),transparent);pointer-events:none;
+  }
+  .btn-submit:hover { transform:translateY(-2px);box-shadow:0 10px 34px rgba(232,176,89,.46); }
+  .btn-submit:active { transform:scale(.98); }
+  .btn-submit.loading .btn-label { display:none; }
+  .btn-submit.loading .spinner   { display:block; }
+  .btn-submit .spinner           { display:none; }
+
+  /* OR divider */
+  .or-row {
+    display:flex;align-items:center;gap:12px;
+    margin:22px 0;color:var(--t-3);font-size:.78rem;
+  }
+  .or-row::before,.or-row::after { content:'';flex:1;height:1px;background:var(--glass-b); }
+
+  /* SSO btn */
+  .btn-sso {
+    width:100%;height:48px;background:transparent;
+    border:1px solid var(--glass-b);border-radius:var(--radius-md);
+    font-family:'Inter',sans-serif;font-size:.875rem;font-weight:500;
+    color:var(--t-2);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    transition:all var(--t-fast);
+  }
+  .btn-sso:hover { background:var(--bg-card-h);border-color:var(--glass-b-h);color:var(--t-1); }
+  .sso-mark {
+    width:20px;height:20px;background:var(--gold-grad);border-radius:5px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Outfit',sans-serif;font-size:9px;font-weight:900;color:#fff;
+  }
+
+  @media(max-width:860px){
+    .login-page { grid-template-columns:1fr; }
+    .lp-left    { display:none; }
+    .lp-right   { min-height:100vh; }
+    .login-card { padding:36px 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb-a"></div>
+<div class="orb orb-b"></div>
+<div class="orb orb-c"></div>
+<canvas id="bg-canvas"></canvas>
+
+<div class="login-page">
+
+  <!-- Left -->
+  <div class="lp-left">
+    <div class="studio-pill"><span class="pill-dot"></span>PixelForge Studio</div>
+    <h1>Where <span class="grad-text">Great Games</span><br>Come to Life</h1>
+    <p>Your all-in-one internal hub for task management, asset reviews, time-off requests, and team collaboration.</p>
+    <div class="lp-stats">
+      <div><div class="lp-stat-n grad-text" data-count="142">0</div><div class="lp-stat-l">Team Members</div></div>
+      <div><div class="lp-stat-n grad-text" data-count="7">0</div><div class="lp-stat-l">Live Projects</div></div>
+      <div><div class="lp-stat-n grad-text" data-count="98" data-suffix="%">0%</div><div class="lp-stat-l">Uptime</div></div>
+    </div>
+    <div class="lp-divider"></div>
+  </div>
+
+  <!-- Right -->
+  <div class="lp-right">
+    <div class="login-card">
+      <div class="card-mark">PF</div>
+      <div class="card-title">Welcome back</div>
+      <div class="card-sub">Sign in to your employee account</div>
+
+      <div class="err-box" id="errBox">
+        <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="1" fill="#ef4444" stroke="none"/></svg>
+        Invalid credentials. Try <strong>admin@pixelforge.studio / password123</strong>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <!-- Email -->
+        <div class="form-group">
+          <label class="form-label">Email address</label>
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,14 22,4"/></svg>
+            </span>
+            <input type="email" id="email" class="form-input" placeholder="you@pixelforge.studio" autocomplete="email"/>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            </span>
+            <input type="password" id="password" class="form-input" placeholder="••••••••••" autocomplete="current-password" style="padding-right:44px"/>
+            <button type="button" class="pw-toggle" id="pwToggle" aria-label="Toggle password">
+              <svg id="eyeIcon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Row -->
+        <div class="form-row">
+          <label class="check-wrap">
+            <input type="checkbox" id="rememberMe"/>
+            <span class="custom-box">
+              <svg class="check-icon" width="10" height="8" viewBox="0 0 12 10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="1,5 4.5,8.5 11,1"/></svg>
+            </span>
+            <span class="check-label">Remember me</span>
+          </label>
+          <a href="#" class="forgot">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">
+          <span class="btn-label">Sign in to Portal</span>
+          <div class="spinner"></div>
+        </button>
+      </form>
+
+      <div class="or-row">or continue with</div>
+      <button class="btn-sso">
+        <div class="sso-mark">PF</div>
+        Studio SSO
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="login.js"></script>
+</body>
+</html>

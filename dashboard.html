@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PixelForge — Dashboard</title>
+<link rel="stylesheet" href="styles.css"/>
+<style>
+  /* ── Dashboard-specific styles ── */
+  .welcome-banner {
+    background: linear-gradient(135deg,rgba(232,176,89,.10),rgba(234,88,12,.06));
+    border:1px solid rgba(232,176,89,.18);
+    border-radius:var(--radius-xl);
+    padding:30px 36px;
+    display:flex;align-items:center;justify-content:space-between;gap:24px;
+    margin-bottom:28px;position:relative;overflow:hidden;
+  }
+  .welcome-banner::before {
+    content:'';position:absolute;right:-40px;top:-40px;
+    width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(circle,rgba(232,176,89,.15),transparent 70%);
+    pointer-events:none;
+  }
+  .welcome-text h2 { font-size:1.7rem;margin-bottom:6px; }
+  .welcome-text p  { color:var(--t-2);font-size:.9rem; }
+  .welcome-actions { display:flex;gap:10px;flex-shrink:0; }
+
+  /* Charts row */
+  .charts-row { display:grid;grid-template-columns:2fr 1fr;gap:20px;margin:24px 0; }
+  .chart-card  { padding:24px;border-radius:var(--radius-lg);background:var(--bg-card);border:1px solid var(--glass-b); }
+  .chart-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:20px; }
+  .chart-title  { font-family:'Outfit',sans-serif;font-weight:700;font-size:1.05rem; }
+
+  /* Mini bar chart */
+  .bar-chart { display:flex;align-items:flex-end;gap:8px;height:140px; }
+  .bar-col { display:flex;flex-direction:column;align-items:center;gap:6px;flex:1; }
+  .bar {
+    width:100%;border-radius:6px 6px 0 0;min-height:4px;
+    background:rgba(232,176,89,.20);transition:height .6s var(--ease);
+    position:relative;cursor:pointer;
+  }
+  .bar.active,.bar:hover { background:var(--gold-grad); }
+  .bar-label { font-size:.68rem;color:var(--t-3); }
+
+  /* Donut chart */
+  .donut-wrap { display:flex;align-items:center;gap:24px; }
+  .donut-svg  { flex-shrink:0; }
+  .donut-legend { display:flex;flex-direction:column;gap:10px; }
+  .legend-item { display:flex;align-items:center;gap:8px;font-size:.82rem; }
+  .legend-dot  { width:10px;height:10px;border-radius:50%;flex-shrink:0; }
+
+  /* Recent activity + tasks grid */
+  .bottom-grid { display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px; }
+
+  /* Activity list */
+  .activity-item {
+    display:flex;align-items:flex-start;gap:14px;
+    padding:14px 0;border-bottom:1px solid var(--glass-b);
+  }
+  .activity-item:last-child { border-bottom:none; }
+  .activity-icon {
+    width:36px;height:36px;border-radius:var(--radius-md);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .activity-body { flex:1; }
+  .activity-body strong { font-size:.875rem;display:block;margin-bottom:2px; }
+  .activity-body span   { font-size:.78rem;color:var(--t-3); }
+
+  /* Task list */
+  .task-item {
+    display:flex;align-items:center;gap:12px;
+    padding:13px 0;border-bottom:1px solid var(--glass-b);
+  }
+  .task-item:last-child { border-bottom:none; }
+  .task-check {
+    width:20px;height:20px;border-radius:6px;
+    border:1px solid var(--glass-b-h);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:all .2s;
+  }
+  .task-check.done { background:var(--gold-grad);border-color:transparent; }
+  .task-name { flex:1;font-size:.875rem; }
+  .task-name.done { text-decoration:line-through;color:var(--t-3); }
+  .task-due { font-size:.75rem;color:var(--t-3); }
+
+  /* Announcements ticker */
+  .ticker-wrap {
+    background:rgba(232,176,89,.06);border:1px solid rgba(232,176,89,.15);
+    border-radius:var(--radius-md);padding:10px 16px;
+    display:flex;align-items:center;gap:12px;margin-bottom:24px;overflow:hidden;
+  }
+  .ticker-label {
+    font-family:'Outfit',sans-serif;font-size:10px;font-weight:700;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--gold-1);
+    white-space:nowrap;padding-right:12px;border-right:1px solid rgba(232,176,89,.25);
+  }
+  .ticker-text { font-size:.82rem;color:var(--t-2);white-space:nowrap;animation:tickerScroll 18s linear infinite; }
+  @keyframes tickerScroll { from{transform:translateX(0)}to{transform:translateX(-50%)} }
+
+  @media(max-width:900px){
+    .charts-row  { grid-template-columns:1fr; }
+    .bottom-grid { grid-template-columns:1fr; }
+    .welcome-actions { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb-a"></div>
+<div class="orb orb-b"></div>
+
+<div class="shell">
+
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">PF</div>
+      <div>
+        <div class="logo-text">PixelForge</div>
+        <div class="logo-sub">Employee Portal</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item" data-page="dashboard">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </a>
+      <a href="tasks.html" class="nav-item" data-page="tasks">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        Task Management
+        <span class="nav-badge">12</span>
+      </a>
+
+      <div class="nav-section-label" style="margin-top:16px">Personal</div>
+      <a href="profile.html" class="nav-item" data-page="profile">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        My Profile
+      </a>
+      <a href="announcements.html" class="nav-item" data-page="announcements">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        Announcements
+        <span class="nav-badge">3</span>
+      </a>
+      <a href="leave.html" class="nav-item" data-page="leave">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Leave Request
+      </a>
+
+      <div class="nav-section-label" style="margin-top:16px">Admin</div>
+      <a href="admin.html" class="nav-item" data-page="admin">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41"/></svg>
+        Admin Panel
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="window.location='profile.html'">
+        <div class="avatar avatar-sm avatar-gold" id="sidebarAvatar">AC</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebarName">Alex Chen</div>
+          <div class="sidebar-user-role" id="sidebarRole">Lead Artist</div>
+        </div>
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="var(--t-3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ═══ MAIN ═══ -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title">Dashboard</div>
+      <div class="topbar-actions">
+        <div class="icon-btn" title="Search">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <div class="icon-btn" title="Notifications">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+          <span class="notif-dot"></span>
+        </div>
+        <div class="avatar avatar-sm avatar-gold" id="topbarAvatar" style="cursor:pointer" onclick="window.location='profile.html'">AC</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Ticker -->
+      <div class="ticker-wrap">
+        <span class="ticker-label">📢 Live</span>
+        <div style="overflow:hidden;flex:1">
+          <span class="ticker-text">
+            🎮 Project Nexus Alpha milestone reached! &nbsp;&nbsp;•&nbsp;&nbsp; 🎨 New art review cycle starts Monday &nbsp;&nbsp;•&nbsp;&nbsp; 📅 Team offsite scheduled for Dec 18 &nbsp;&nbsp;•&nbsp;&nbsp; 🚀 Build v2.4.1 deployed to staging &nbsp;&nbsp;•&nbsp;&nbsp;
+            🎮 Project Nexus Alpha milestone reached! &nbsp;&nbsp;•&nbsp;&nbsp; 🎨 New art review cycle starts Monday &nbsp;&nbsp;•&nbsp;&nbsp; 📅 Team offsite scheduled for Dec 18 &nbsp;&nbsp;•&nbsp;&nbsp; 🚀 Build v2.4.1 deployed to staging &nbsp;&nbsp;•&nbsp;&nbsp;
+          </span>
+        </div>
+      </div>
+
+      <!-- Welcome Banner -->
+      <div class="welcome-banner">
+        <div class="welcome-text">
+          <h2>Good morning, <span class="grad-text" id="wbName">Alex</span> 👋</h2>
+          <p>You have <strong>5 tasks due today</strong> and <strong>3 pending approvals</strong>. Let's get to work.</p>
+        </div>
+        <div class="welcome-actions">
+          <a href="tasks.html" class="btn btn-primary">View Tasks</a>
+          <a href="leave.html" class="btn btn-ghost">Request Leave</a>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-icon" style="background:rgba(232,176,89,.12)">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#E8B059" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+          <div class="stat-card-val grad-text" data-count="24">0</div>
+          <div class="stat-card-label">Active Tasks</div>
+          <div class="stat-card-trend trend-up">↑ 8% this week</div>
+          <div class="stat-card-shimmer" style="background:#E8B059"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon" style="background:var(--green-bg)">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#22c55e" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="stat-card-val" style="color:var(--green)" data-count="67">0</div>
+          <div class="stat-card-label">Tasks Completed</div>
+          <div class="stat-card-trend trend-up">↑ 12% this month</div>
+          <div class="stat-card-shimmer" style="background:#22c55e"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon" style="background:var(--blue-bg)">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#3b82f6" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+          </div>
+          <div class="stat-card-val" style="color:var(--blue)" data-count="142">0</div>
+          <div class="stat-card-label">Team Members</div>
+          <div class="stat-card-trend trend-up">↑ 5 joined this month</div>
+          <div class="stat-card-shimmer" style="background:#3b82f6"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-icon" style="background:var(--purple-bg)">
+            <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="#a855f7" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="stat-card-val" style="color:var(--purple)" data-count="4">0</div>
+          <div class="stat-card-label">Pending Leaves</div>
+          <div class="stat-card-trend trend-down">↓ 2 approved today</div>
+          <div class="stat-card-shimmer" style="background:#a855f7"></div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <!-- Bar chart -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Task Completion — Last 7 Days</span>
+            <span class="badge badge-green">On Track</span>
+          </div>
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+
+        <!-- Donut chart -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Task Status</span>
+          </div>
+          <div class="donut-wrap">
+            <svg class="donut-svg" width="120" height="120" viewBox="0 0 120 120">
+              <!-- segments drawn by JS -->
+              <g id="donutG" transform="rotate(-90 60 60)"></g>
+              <text x="60" y="56" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="22" fill="#f0ede8" id="donutCenter">0</text>
+              <text x="60" y="72" text-anchor="middle" font-family="Inter" font-size="9" fill="#9a9490">DONE</text>
+            </svg>
+            <div class="donut-legend" id="donutLegend"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Grid -->
+      <div class="bottom-grid">
+        <!-- Activity -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">Recent Activity</span>
+            <a href="#" style="font-size:.8rem;color:var(--gold-1);text-decoration:none">View all</a>
+          </div>
+          <div id="activityList"></div>
+        </div>
+
+        <!-- My Tasks -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <span class="chart-title">My Tasks Today</span>
+            <a href="tasks.html" style="font-size:.8rem;color:var(--gold-1);text-decoration:none">See all</a>
+          </div>
+          <div id="todayTaskList"></div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<script src="utils.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

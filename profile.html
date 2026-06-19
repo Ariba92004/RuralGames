@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PixelForge — Profile</title>
+<link rel="stylesheet" href="styles.css"/>
+<style>
+  .profile-hero {
+    background:linear-gradient(135deg,rgba(232,176,89,.10),rgba(234,88,12,.06));
+    border:1px solid rgba(232,176,89,.18);
+    border-radius:var(--radius-xl);
+    padding:36px 40px;
+    display:flex;align-items:center;gap:28px;
+    margin-bottom:28px;position:relative;overflow:hidden;
+  }
+  .profile-hero::before {
+    content:'';position:absolute;right:-60px;top:-60px;
+    width:280px;height:280px;border-radius:50%;
+    background:radial-gradient(circle,rgba(232,176,89,.12),transparent 70%);
+  }
+  .avatar-ring {
+    position:relative;width:88px;height:88px;flex-shrink:0;
+  }
+  .avatar-ring::before {
+    content:'';position:absolute;inset:-3px;border-radius:50%;
+    background:var(--gold-grad);z-index:0;
+  }
+  .avatar-ring .avatar { position:relative;z-index:1;width:100%;height:100%;font-size:28px; }
+  .edit-avatar-btn {
+    position:absolute;bottom:0;right:0;z-index:2;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--gold-grad);border:2px solid var(--bg-page);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+  }
+  .profile-info h2 { font-size:1.6rem;margin-bottom:4px; }
+  .profile-role   { color:var(--gold-1);font-weight:600;font-size:.9rem;margin-bottom:8px; }
+  .profile-meta   { display:flex;gap:18px;flex-wrap:wrap; }
+  .profile-meta-item {
+    display:flex;align-items:center;gap:6px;
+    font-size:.8rem;color:var(--t-2);
+  }
+  .profile-actions { margin-left:auto;display:flex;gap:10px;flex-shrink:0; }
+
+  /* Tabs */
+  .tabs { display:flex;gap:0;border-bottom:1px solid var(--glass-b);margin-bottom:28px; }
+  .tab {
+    padding:10px 22px;font-size:.875rem;font-weight:600;
+    cursor:pointer;color:var(--t-2);border-bottom:2px solid transparent;
+    margin-bottom:-1px;transition:all .2s;white-space:nowrap;
+  }
+  .tab:hover { color:var(--t-1); }
+  .tab.active { color:var(--gold-1);border-bottom-color:var(--gold-1); }
+
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  /* Two-col form layout */
+  .form-2col { display:grid;grid-template-columns:1fr 1fr;gap:20px; }
+  .form-full  { grid-column:1/-1; }
+
+  /* Skills */
+  .skills-grid { display:flex;flex-wrap:wrap;gap:10px;margin-top:8px; }
+  .skill-tag {
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(232,176,89,.10);border:1px solid rgba(232,176,89,.22);
+    border-radius:var(--radius-pill);padding:5px 14px;
+    font-size:.8rem;color:var(--gold-1);
+  }
+  .skill-tag button {
+    background:none;border:none;cursor:pointer;color:rgba(232,176,89,.5);
+    padding:0;display:flex;line-height:1;transition:color .15s;
+  }
+  .skill-tag button:hover { color:var(--red); }
+  .skill-add-input {
+    display:flex;gap:8px;margin-top:12px;
+  }
+
+  /* Stats row */
+  .profile-stats { display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px; }
+  .p-stat {
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    border-radius:var(--radius-lg);padding:18px 20px;text-align:center;
+    transition:all .2s;
+  }
+  .p-stat:hover { border-color:rgba(232,176,89,.25);transform:translateY(-2px); }
+  .p-stat-val   { font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:800;margin-bottom:4px; }
+  .p-stat-label { font-size:.75rem;color:var(--t-3); }
+
+  /* Activity heatmap */
+  .heatmap { display:flex;gap:4px;flex-wrap:wrap;margin-top:12px; }
+  .hm-day {
+    width:12px;height:12px;border-radius:2px;
+    background:var(--bg-card-h);transition:transform .15s;
+    cursor:pointer;
+  }
+  .hm-day:hover { transform:scale(1.3); }
+  .hm-0  { background:var(--bg-card-h); }
+  .hm-1  { background:rgba(232,176,89,.25); }
+  .hm-2  { background:rgba(232,176,89,.50); }
+  .hm-3  { background:rgba(232,176,89,.75); }
+  .hm-4  { background:#E8B059; }
+
+  /* Recent tasks table */
+  .data-table { width:100%;border-collapse:collapse; }
+  .data-table th {
+    text-align:left;padding:10px 14px;font-size:.72rem;
+    font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--t-3);border-bottom:1px solid var(--glass-b);
+  }
+  .data-table td {
+    padding:12px 14px;font-size:.85rem;border-bottom:1px solid rgba(255,255,255,.03);
+    vertical-align:middle;
+  }
+  .data-table tr:hover td { background:var(--bg-card); }
+
+  /* Leave balance */
+  .leave-bal-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px; }
+  .leave-bal {
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    border-radius:var(--radius-md);padding:18px;
+  }
+  .leave-bal-label { font-size:.72rem;color:var(--t-3);margin-bottom:6px; }
+  .leave-bal-val   { font-family:'Outfit',sans-serif;font-size:2rem;font-weight:800; }
+  .leave-bal-sub   { font-size:.72rem;color:var(--t-2);margin-top:2px; }
+
+  /* Progress bar */
+  .prog-bar {
+    height:5px;border-radius:3px;background:var(--bg-card-h);
+    margin-top:8px;overflow:hidden;
+  }
+  .prog-fill { height:100%;border-radius:3px;background:var(--gold-grad); }
+
+  @media(max-width:900px){
+    .form-2col    { grid-template-columns:1fr; }
+    .profile-hero { flex-direction:column;align-items:flex-start; }
+    .profile-actions { margin-left:0; }
+    .profile-stats { grid-template-columns:1fr 1fr; }
+    .leave-bal-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb-a"></div><div class="orb orb-b"></div>
+
+<div class="shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">PF</div>
+      <div><div class="logo-text">PixelForge</div><div class="logo-sub">Employee Portal</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item" data-page="dashboard">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+      <a href="tasks.html" class="nav-item" data-page="tasks">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Task Management<span class="nav-badge">12</span></a>
+      <div class="nav-section-label" style="margin-top:16px">Personal</div>
+      <a href="profile.html" class="nav-item" data-page="profile">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My Profile</a>
+      <a href="announcements.html" class="nav-item" data-page="announcements">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>Announcements<span class="nav-badge">3</span></a>
+      <a href="leave.html" class="nav-item" data-page="leave">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Leave Request</a>
+      <div class="nav-section-label" style="margin-top:16px">Admin</div>
+      <a href="admin.html" class="nav-item" data-page="admin">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41"/></svg>Admin Panel</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar avatar-sm avatar-gold">AC</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name">Alex Chen</div>
+          <div class="sidebar-user-role">Lead Artist</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title">My Profile</div>
+      <div class="topbar-actions">
+        <div class="icon-btn"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span class="notif-dot"></span></div>
+        <div class="avatar avatar-sm avatar-gold" style="cursor:pointer">AC</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Hero -->
+      <div class="profile-hero">
+        <div class="avatar-ring">
+          <div class="avatar avatar-xl avatar-gold">AC</div>
+          <div class="edit-avatar-btn" onclick="showToast('Avatar upload coming soon','info')">
+            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+        </div>
+        <div class="profile-info">
+          <h2>Alex Chen</h2>
+          <div class="profile-role">Lead Artist · Art Department</div>
+          <div class="profile-meta">
+            <span class="profile-meta-item">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,4 12,14 22,4"/></svg>
+              alex.chen@pixelforge.studio
+            </span>
+            <span class="profile-meta-item">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              Singapore, SG
+            </span>
+            <span class="profile-meta-item">
+              <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              Joined March 2021
+            </span>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button class="btn btn-ghost btn-sm">Share Profile</button>
+          <button class="btn btn-primary btn-sm" id="saveProfileBtn">Save Changes</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="profile-stats">
+        <div class="p-stat">
+          <div class="p-stat-val grad-text" data-count="67">0</div>
+          <div class="p-stat-label">Tasks Completed</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-val" style="color:var(--green)" data-count="14">0</div>
+          <div class="p-stat-label">Art Reviews Done</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-val" style="color:var(--blue)" data-count="4.8" data-suffix="">4.8</div>
+          <div class="p-stat-label">Avg Art Rating</div>
+        </div>
+        <div class="p-stat">
+          <div class="p-stat-val" style="color:var(--purple)" data-count="18">0</div>
+          <div class="p-stat-label">Days Leave Taken</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" data-tab="info">Personal Info</div>
+        <div class="tab" data-tab="skills">Skills & Tools</div>
+        <div class="tab" data-tab="activity">Activity</div>
+        <div class="tab" data-tab="leave">Leave Balance</div>
+        <div class="tab" data-tab="security">Security</div>
+      </div>
+
+      <!-- Tab: Personal Info -->
+      <div class="tab-panel active" id="tab-info">
+        <div class="card" style="padding:28px">
+          <h4 style="margin-bottom:20px">Personal Information</h4>
+          <div class="form-2col">
+            <div class="form-group"><label class="form-label">First Name</label><input class="form-input" value="Alex"/></div>
+            <div class="form-group"><label class="form-label">Last Name</label><input class="form-input" value="Chen"/></div>
+            <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" value="alex.chen@pixelforge.studio"/></div>
+            <div class="form-group"><label class="form-label">Phone</label><input class="form-input" value="+65 9123 4567"/></div>
+            <div class="form-group"><label class="form-label">Department</label>
+              <select class="form-select">
+                <option selected>Art Department</option>
+                <option>Engineering</option><option>Production</option><option>QA</option><option>Audio</option>
+              </select>
+            </div>
+            <div class="form-group"><label class="form-label">Role / Title</label><input class="form-input" value="Lead Artist"/></div>
+            <div class="form-group"><label class="form-label">Location</label><input class="form-input" value="Singapore, SG"/></div>
+            <div class="form-group"><label class="form-label">Timezone</label>
+              <select class="form-select">
+                <option selected>Asia/Singapore (UTC+8)</option>
+                <option>America/Los_Angeles (UTC-8)</option><option>Europe/London (UTC+0)</option>
+              </select>
+            </div>
+            <div class="form-group form-full">
+              <label class="form-label">Bio</label>
+              <textarea class="form-textarea" style="min-height:90px">Lead Artist with 8+ years in AAA and indie game development. Specialising in character art, concept design and art direction. Passionate about pushing the limits of real-time rendering.</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Skills -->
+      <div class="tab-panel" id="tab-skills">
+        <div class="card" style="padding:28px">
+          <h4 style="margin-bottom:6px">Software & Tools</h4>
+          <p style="color:var(--t-2);font-size:.85rem;margin-bottom:16px">Tools and software you work with daily</p>
+          <div class="skills-grid" id="skillsGrid"></div>
+          <div class="skill-add-input">
+            <input class="form-input" id="skillInput" placeholder="Add a skill or tool…" style="flex:1"/>
+            <button class="btn btn-primary" id="addSkillBtn">Add</button>
+          </div>
+        </div>
+        <div class="card" style="padding:28px;margin-top:20px">
+          <h4 style="margin-bottom:20px">Proficiency Levels</h4>
+          <div id="proficiencyList"></div>
+        </div>
+      </div>
+
+      <!-- Tab: Activity -->
+      <div class="tab-panel" id="tab-activity">
+        <div class="card" style="padding:28px;margin-bottom:20px">
+          <h4 style="margin-bottom:6px">Contribution Heatmap</h4>
+          <p style="color:var(--t-2);font-size:.82rem;margin-bottom:16px">Task activity over the last 16 weeks</p>
+          <div class="heatmap" id="heatmap"></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:12px;font-size:.72rem;color:var(--t-3)">
+            Less <div class="hm-day hm-0"></div><div class="hm-day hm-1"></div><div class="hm-day hm-2"></div><div class="hm-day hm-3"></div><div class="hm-day hm-4"></div> More
+          </div>
+        </div>
+        <div class="card" style="padding:28px">
+          <h4 style="margin-bottom:16px">Recent Task History</h4>
+          <table class="data-table" id="activityTable"></table>
+        </div>
+      </div>
+
+      <!-- Tab: Leave Balance -->
+      <div class="tab-panel" id="tab-leave">
+        <div class="leave-bal-grid">
+          <div class="leave-bal">
+            <div class="leave-bal-label">Annual Leave</div>
+            <div class="leave-bal-val grad-text">12</div>
+            <div class="leave-bal-sub">of 20 days remaining</div>
+            <div class="prog-bar"><div class="prog-fill" style="width:60%"></div></div>
+          </div>
+          <div class="leave-bal">
+            <div class="leave-bal-label">Medical Leave</div>
+            <div class="leave-bal-val" style="color:var(--green)">7</div>
+            <div class="leave-bal-sub">of 10 days remaining</div>
+            <div class="prog-bar"><div class="prog-fill" style="width:70%;background:var(--green)"></div></div>
+          </div>
+          <div class="leave-bal">
+            <div class="leave-bal-label">Emergency Leave</div>
+            <div class="leave-bal-val" style="color:var(--blue)">2</div>
+            <div class="leave-bal-sub">of 3 days remaining</div>
+            <div class="prog-bar"><div class="prog-fill" style="width:66%;background:var(--blue)"></div></div>
+          </div>
+        </div>
+        <div class="card" style="padding:28px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <h4>Leave History</h4>
+            <a href="leave.html" class="btn btn-primary btn-sm">Request Leave</a>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Annual</td><td>Dec 24</td><td>Dec 26</td><td>3</td><td><span class="badge badge-green">Approved</span></td></tr>
+              <tr><td>Medical</td><td>Nov 10</td><td>Nov 11</td><td>2</td><td><span class="badge badge-green">Approved</span></td></tr>
+              <tr><td>Annual</td><td>Oct 2</td><td>Oct 6</td><td>5</td><td><span class="badge badge-green">Approved</span></td></tr>
+              <tr><td>Emergency</td><td>Sep 15</td><td>Sep 15</td><td>1</td><td><span class="badge badge-green">Approved</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Security -->
+      <div class="tab-panel" id="tab-security">
+        <div class="card" style="padding:28px;max-width:540px">
+          <h4 style="margin-bottom:20px">Change Password</h4>
+          <div class="form-group"><label class="form-label">Current Password</label><input class="form-input" type="password" placeholder="••••••••"/></div>
+          <div class="form-group"><label class="form-label">New Password</label><input class="form-input" type="password" placeholder="••••••••"/></div>
+          <div class="form-group"><label class="form-label">Confirm New Password</label><input class="form-input" type="password" placeholder="••••••••"/></div>
+          <button class="btn btn-primary" onclick="showToast('Password updated!','success')">Update Password</button>
+        </div>
+        <div class="card" style="padding:28px;max-width:540px;margin-top:20px">
+          <h4 style="margin-bottom:8px">Two-Factor Authentication</h4>
+          <p style="font-size:.85rem;color:var(--t-2);margin-bottom:16px">Add an extra layer of security to your account.</p>
+          <button class="btn btn-ghost" onclick="showToast('2FA setup coming soon','info')">Enable 2FA</button>
+        </div>
+        <div class="card" style="padding:28px;max-width:540px;margin-top:20px">
+          <h4 style="margin-bottom:8px;color:var(--red)">Danger Zone</h4>
+          <p style="font-size:.85rem;color:var(--t-2);margin-bottom:16px">Sign out from all active sessions across all devices.</p>
+          <button class="btn btn-danger" onclick="confirmModal('This will sign you out from all devices.', ()=>showToast('Signed out from all devices','info'))">Sign Out Everywhere</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="profile.js"></script>
+</body>
+</html>

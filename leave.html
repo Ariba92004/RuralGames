@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PixelForge — Leave Request</title>
+<link rel="stylesheet" href="styles.css"/>
+<style>
+  .leave-layout { display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start; }
+
+  /* Balance mini-cards */
+  .bal-row { display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px; }
+  .bal-mini {
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    border-radius:var(--radius-lg);padding:16px;text-align:center;
+    transition:all .2s;cursor:pointer;
+  }
+  .bal-mini:hover { border-color:rgba(232,176,89,.28);transform:translateY(-2px); }
+  .bal-mini-val   { font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:800;margin-bottom:2px; }
+  .bal-mini-label { font-size:.72rem;color:var(--t-3); }
+
+  /* Form card */
+  .form-card { background:var(--bg-card);border:1px solid var(--glass-b);border-radius:var(--radius-xl);padding:32px; }
+  .form-card h3 { margin-bottom:24px;font-size:1.2rem; }
+
+  /* Date range */
+  .date-range { display:grid;grid-template-columns:1fr 1fr;gap:14px; }
+  input[type=date] {
+    color-scheme:dark;
+    width:100%;height:46px;padding:0 14px;
+    background:var(--bg-input);border:1px solid var(--glass-b);
+    border-radius:var(--radius-md);font-family:'Inter',sans-serif;
+    font-size:.9rem;color:var(--t-1);outline:none;
+    transition:all .2s;
+  }
+  input[type=date]:focus { border-color:rgba(232,176,89,.5);box-shadow:0 0 0 3px rgba(232,176,89,.10); }
+
+  /* Leave type selector */
+  .leave-types { display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:0; }
+  .leave-type-opt {
+    border:1px solid var(--glass-b);border-radius:var(--radius-md);
+    padding:14px;cursor:pointer;transition:all .2s;
+    display:flex;align-items:center;gap:10px;
+  }
+  .leave-type-opt:hover { border-color:rgba(232,176,89,.28);background:rgba(232,176,89,.04); }
+  .leave-type-opt.selected {
+    border-color:rgba(232,176,89,.50);background:rgba(232,176,89,.08);
+  }
+  .leave-type-opt input[type=radio] { display:none; }
+  .leave-type-icon { font-size:1.3rem; }
+  .leave-type-label { font-weight:600;font-size:.875rem; }
+  .leave-type-days  { font-size:.72rem;color:var(--t-3); }
+
+  /* Duration display */
+  .duration-display {
+    background:rgba(232,176,89,.08);border:1px solid rgba(232,176,89,.22);
+    border-radius:var(--radius-md);padding:16px;
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:4px;
+  }
+  .duration-val {
+    font-family:'Outfit',sans-serif;font-size:1.6rem;font-weight:800;color:var(--gold-1);
+  }
+
+  /* Status history table */
+  .history-table { width:100%;border-collapse:collapse; }
+  .history-table th { font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t-3);padding:8px 12px;border-bottom:1px solid var(--glass-b);text-align:left; }
+  .history-table td { padding:11px 12px;font-size:.83rem;border-bottom:1px solid rgba(255,255,255,.02); }
+  .history-table tr:hover td { background:var(--bg-card-h); }
+
+  /* Right aside */
+  .leave-aside { display:flex;flex-direction:column;gap:16px; }
+  .aside-info-card {
+    background:var(--bg-card);border:1px solid var(--glass-b);
+    border-radius:var(--radius-lg);padding:20px;
+  }
+  .aside-info-title { font-family:'Outfit',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:14px; }
+  .info-row { display:flex;justify-content:space-between;font-size:.83rem;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.03); }
+  .info-row:last-child { border-bottom:none; }
+  .info-row span:first-child { color:var(--t-2); }
+  .info-row span:last-child  { font-weight:600; }
+
+  /* Policy card */
+  .policy-item { display:flex;gap:10px;font-size:.82rem;margin-bottom:10px;color:var(--t-2); }
+  .policy-item::before { content:'•';color:var(--gold-1);flex-shrink:0; }
+
+  @media(max-width:900px) {
+    .leave-layout { grid-template-columns:1fr; }
+    .bal-row { grid-template-columns:1fr 1fr; }
+    .date-range { grid-template-columns:1fr; }
+    .leave-types { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb-a"></div><div class="orb orb-b"></div>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">PF</div>
+      <div><div class="logo-text">PixelForge</div><div class="logo-sub">Employee Portal</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="dashboard.html" class="nav-item" data-page="dashboard">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a>
+      <a href="tasks.html" class="nav-item" data-page="tasks">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Task Management<span class="nav-badge">12</span></a>
+      <div class="nav-section-label" style="margin-top:16px">Personal</div>
+      <a href="profile.html" class="nav-item" data-page="profile">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>My Profile</a>
+      <a href="announcements.html" class="nav-item" data-page="announcements">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>Announcements<span class="nav-badge">3</span></a>
+      <a href="leave.html" class="nav-item" data-page="leave">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Leave Request</a>
+      <div class="nav-section-label" style="margin-top:16px">Admin</div>
+      <a href="admin.html" class="nav-item" data-page="admin">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2M12 20v2M2 12h2M20 12h2M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41"/></svg>Admin Panel</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="window.location='profile.html'">
+        <div class="avatar avatar-sm avatar-gold">AC</div>
+        <div class="sidebar-user-info"><div class="sidebar-user-name">Alex Chen</div><div class="sidebar-user-role">Lead Artist</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="topbar-title">Leave Request</div>
+      <div class="topbar-actions">
+        <div class="icon-btn"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg><span class="notif-dot"></span></div>
+        <div class="avatar avatar-sm avatar-gold" style="cursor:pointer" onclick="window.location='profile.html'">AC</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Balance row -->
+      <div class="bal-row">
+        <div class="bal-mini"><div class="bal-mini-val grad-text">12</div><div class="bal-mini-label">Annual Remaining</div></div>
+        <div class="bal-mini"><div class="bal-mini-val" style="color:var(--green)">7</div><div class="bal-mini-label">Medical Remaining</div></div>
+        <div class="bal-mini"><div class="bal-mini-val" style="color:var(--blue)">2</div><div class="bal-mini-label">Emergency Remaining</div></div>
+      </div>
+
+      <div class="leave-layout">
+
+        <!-- Form -->
+        <div>
+          <div class="form-card" style="margin-bottom:20px">
+            <h3>Submit a Leave Request</h3>
+
+            <!-- Leave type -->
+            <div class="form-group">
+              <label class="form-label">Leave Type</label>
+              <div class="leave-types" id="leaveTypes">
+                <label class="leave-type-opt selected">
+                  <input type="radio" name="leaveType" value="annual" checked/>
+                  <span class="leave-type-icon">🏖️</span>
+                  <div><div class="leave-type-label">Annual Leave</div><div class="leave-type-days">12 days left</div></div>
+                </label>
+                <label class="leave-type-opt">
+                  <input type="radio" name="leaveType" value="medical"/>
+                  <span class="leave-type-icon">🏥</span>
+                  <div><div class="leave-type-label">Medical Leave</div><div class="leave-type-days">7 days left</div></div>
+                </label>
+                <label class="leave-type-opt">
+                  <input type="radio" name="leaveType" value="emergency"/>
+                  <span class="leave-type-icon">🚨</span>
+                  <div><div class="leave-type-label">Emergency Leave</div><div class="leave-type-days">2 days left</div></div>
+                </label>
+                <label class="leave-type-opt">
+                  <input type="radio" name="leaveType" value="unpaid"/>
+                  <span class="leave-type-icon">📋</span>
+                  <div><div class="leave-type-label">Unpaid Leave</div><div class="leave-type-days">No limit</div></div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Date range -->
+            <div class="form-group">
+              <label class="form-label">Date Range</label>
+              <div class="date-range">
+                <div>
+                  <label style="font-size:.75rem;color:var(--t-3);display:block;margin-bottom:5px">FROM</label>
+                  <input type="date" id="dateFrom"/>
+                </div>
+                <div>
+                  <label style="font-size:.75rem;color:var(--t-3);display:block;margin-bottom:5px">TO</label>
+                  <input type="date" id="dateTo"/>
+                </div>
+              </div>
+              <div class="duration-display" style="margin-top:10px">
+                <div>
+                  <div style="font-size:.72rem;color:var(--t-3);margin-bottom:2px">DURATION</div>
+                  <div class="duration-val" id="durationVal">— days</div>
+                </div>
+                <span class="badge badge-gold" id="durationBadge">Select dates</span>
+              </div>
+            </div>
+
+            <!-- Reason -->
+            <div class="form-group">
+              <label class="form-label">Reason / Notes</label>
+              <textarea class="form-textarea" id="leaveReason" placeholder="Briefly describe the reason for your leave request…" style="min-height:110px"></textarea>
+            </div>
+
+            <!-- Handover -->
+            <div class="form-group">
+              <label class="form-label">Handover Contact</label>
+              <select class="form-select" id="handoverContact">
+                <option value="">Select team member for cover…</option>
+                <option>Jay Park — Senior Artist</option>
+                <option>Mia Torres — Producer</option>
+                <option>Sam Liu — Tech Artist</option>
+                <option>No cover needed</option>
+              </select>
+            </div>
+
+            <!-- Notify -->
+            <div class="form-group">
+              <label class="form-label">Notify</label>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <label class="check-wrap" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                  <input type="checkbox" checked id="notifyManager"/>
+                  <span style="font-size:.85rem;color:var(--t-2)">My direct manager (auto)</span>
+                </label>
+                <label class="check-wrap" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                  <input type="checkbox" id="notifyTeam"/>
+                  <span style="font-size:.85rem;color:var(--t-2)">My team via Slack</span>
+                </label>
+                <label class="check-wrap" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                  <input type="checkbox" id="notifyHR"/>
+                  <span style="font-size:.85rem;color:var(--t-2)">HR Department</span>
+                </label>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:12px;padding-top:8px">
+              <button class="btn btn-ghost" onclick="showToast('Form cleared','info')">Clear</button>
+              <button class="btn btn-primary" id="submitLeave" style="flex:1">Submit Leave Request</button>
+            </div>
+          </div>
+
+          <!-- History -->
+          <div class="form-card">
+            <h3 style="margin-bottom:20px">My Leave History</h3>
+            <table class="history-table">
+              <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>🏖️ Annual</td><td>Dec 24</td><td>Dec 26</td><td>3</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>🏥 Medical</td><td>Nov 10</td><td>Nov 11</td><td>2</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>🏖️ Annual</td><td>Oct 2</td><td>Oct 6</td><td>5</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>🚨 Emergency</td><td>Sep 15</td><td>Sep 15</td><td>1</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>🏖️ Annual</td><td>Aug 12</td><td>Aug 16</td><td>5</td><td><span class="badge badge-green">Approved</span></td></tr>
+                <tr><td>📋 Unpaid</td><td>Jul 1</td><td>Jul 2</td><td>2</td><td><span class="badge badge-red">Rejected</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right aside -->
+        <div class="leave-aside">
+          <div class="aside-info-card">
+            <div class="aside-info-title">Leave Balances</div>
+            <div class="info-row"><span>Annual Leave</span><span class="grad-text">12 / 20 days</span></div>
+            <div class="info-row"><span>Medical Leave</span><span style="color:var(--green)">7 / 10 days</span></div>
+            <div class="info-row"><span>Emergency</span><span style="color:var(--blue)">2 / 3 days</span></div>
+            <div class="info-row"><span>Total Used</span><span style="color:var(--t-2)">18 days</span></div>
+          </div>
+
+          <div class="aside-info-card">
+            <div class="aside-info-title">Pending Requests</div>
+            <div style="font-size:.85rem;color:var(--t-2)">No pending requests at this time.</div>
+          </div>
+
+          <div class="aside-info-card">
+            <div class="aside-info-title">Leave Policy</div>
+            <div class="policy-item">Annual leave must be approved 3 working days in advance.</div>
+            <div class="policy-item">Medical leave requires a doctor's certificate for 2+ days.</div>
+            <div class="policy-item">Emergency leave is at manager discretion and limited to 3 days per year.</div>
+            <div class="policy-item">Leave over 5 days requires HR approval in addition to manager approval.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="utils.js"></script>
+<script src="leave.js"></script>
+</body>
+</html>
